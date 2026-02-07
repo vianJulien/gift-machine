@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schiller's Probability Engine</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        /* 全局风格：神秘、暗金、高级灰 */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1512;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', serif;
+            color: #d4c5b4;
+            overflow: hidden;
+            background-image: radial-gradient(circle at center, #2a221d 0%, #0f0c0a 100%);
+        }
+
+        h1 {
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            color: #8c735a;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #8c735a;
+            padding-bottom: 10px;
+        }
+
+        /* 抽奖机主体 */
+        .machine-container {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            background: #241c18;
+            border: 4px solid #5e4b3e;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 0 30px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 装饰螺丝 */
+        .screw {
+            width: 10px;
+            height: 10px;
+            background: #5e4b3e;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .tl { top: 10px; left: 10px; }
+        .tr { top: 10px; right: 10px; }
+        .bl { bottom: 10px; left: 10px; }
+        .br { bottom: 10px; right: 10px; }
+
+        /* 显示窗口 */
+        .display-window {
+            width: 80%;
+            height: 150px;
+            background: #111;
+            border: 2px inset #3e3228;
+            margin-top: 40px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 0 20px #000;
+        }
+
+        /* 玻璃反光效果 */
+        .display-window::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.05), transparent);
+            pointer-events: none;
+        }
+
+        /* 奖品内容 */
+        #prize-content {
+            text-align: center;
+            transition: transform 0.1s;
+        }
+
+        .prize-icon {
+            font-size: 4rem;
+            display: block;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 10px rgba(255,215,0,0.3));
+        }
+
+        .prize-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #e8d7c6;
+        }
+
+        /* 模糊动画类（旋转时使用） */
+        .blur-motion {
+            filter: blur(2px);
+            transform: scale(0.9);
+            opacity: 0.7;
+        }
+
+        /* 按钮区域 */
+        .lever-container {
+            margin-top: auto;
+            margin-bottom: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        #start-btn {
+            background: linear-gradient(145deg, #3d3028, #2e241e);
+            border: 2px solid #8c735a;
+            color: #d4c5b4;
+            padding: 15px 40px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        #start-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+            background: #241c18;
+        }
+
+        #start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 中奖记录 */
+        .history {
+            margin-top: 20px;
+            font-size: 0.8rem;
+            color: #666;
+            text-align: center;
+        }
+        
+        #last-winner {
+            color: #8c735a;
+            font-style: italic;
+        }
+
+        /* 礼花粒子 */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ffd700;
+            animation: fall 3s linear forwards;
+            z-index: 100;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Schiller's Gift Dispenser</h1>
+
+    <div class="machine-container">
+        <div class="screw tl"></div><div class="screw tr"></div>
+        <div class="screw bl"></div><div class="screw br"></div>
+
+        <div class="display-window">
+            <div id="prize-content">
+                <span class="prize-icon">❔</span>
+                <span class="prize-name">Ready?</span>
+            </div>
+        </div>
+
+        <div class="lever-container">
+            <button id="start-btn" onclick="startLottery()">抽取惊喜</button>
+        </div>
+    </div>
+
+    <div class="history">
+        上一次的结果: <span id="last-winner">无</span>
+    </div>
+
+    <script>
+        // 奖品数据库
+        // chance 是权重，数值越大，抽中概率越高
+        const prizes = [
+            { name: "醇香奶茶", icon: "🧋", chance: 30 },
+            { name: "KFC 疯狂星期四", icon: "🍗", chance: 15 },
+            { name: "柔软玩偶", icon: "🧸", chance: 20 },
+            { name: "幸运小红包", icon: "🧧", chance: 20 },
+            { name: "神秘惊喜礼物", icon: "🎁", chance: 5 }, // 概率最低，最珍贵
+            { name: "徐紫桐的好感度 +1", icon: "❤️", chance: 80 } // 这是一个玩笑奖品，概率最高
+        ];
+
+        let isSpinning = false;
+        const prizeContent = document.getElementById('prize-content');
+        const startBtn = document.getElementById('start-btn');
+        const lastWinner = document.getElementById('last-winner');
+
+        function startLottery() {
+            if (isSpinning) return;
+            isSpinning = true;
+            startBtn.disabled = true;
+            startBtn.innerText = "CALCULATING...";
+
+            // 1. 快速旋转动画
+            let counter = 0;
+            const spinInterval = setInterval(() => {
+                // 随机显示一个奖品，制造视觉暂留
+                const tempPrize = prizes[Math.floor(Math.random() * prizes.length)];
+                updateDisplay(tempPrize);
+                prizeContent.classList.add('blur-motion'); // 添加模糊
+                counter++;
+            }, 50);
+
+            // 2. 停止逻辑 (3秒后)
+            setTimeout(() => {
+                clearInterval(spinInterval);
+                prizeContent.classList.remove('blur-motion'); // 移除模糊
+                
+                // 真正的抽奖逻辑 (基于权重)
+                const finalPrize = getWeightedPrize();
+                updateDisplay(finalPrize);
+                
+                // 庆祝特效
+                celebrate();
+                
+                // 更新记录
+                lastWinner.innerText = finalPrize.name;
+                
+                // 恢复按钮
+                isSpinning = false;
+                startBtn.disabled = false;
+                startBtn.innerText = "再次抽取";
+                
+            }, 2000);
+        }
+
+        function updateDisplay(prize) {
+            prizeContent.innerHTML = `
+                <span class="prize-icon">${prize.icon}</span>
+                <span class="prize-name">${prize.name}</span>
+            `;
+        }
+
+        // 权重算法：根据 chance 值决定结果
+        function getWeightedPrize() {
+            let totalChance = 0;
+            prizes.forEach(p => totalChance += p.chance);
+            
+            let random = Math.floor(Math.random() * totalChance);
+            
+            for (let i = 0; i < prizes.length; i++) {
+                random -= prizes[i].chance;
+                if (random < 0) {
+                    return prizes[i];
+                }
+            }
+            return prizes[0]; // 保底
+        }
+
+        // 撒花特效
+        function celebrate() {
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#d4c5b4'];
+            
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                document.body.appendChild(confetti);
+                
+                // 动画结束后移除
+                setTimeout(() => confetti.remove(), 4000);
+            }
+        }
+
+    </script>
+</body>
+</html>

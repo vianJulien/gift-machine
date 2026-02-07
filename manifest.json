@@ -1,0 +1,16 @@
+{
+  "name": "惊喜盒子",
+  "short_name": "抽奖机",
+  "description": "徐紫桐疯狂工作日",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#1a1512",
+  "theme_color": "#8c735a",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
